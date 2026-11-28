@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "settings": {
+    "markerSizeMeters": 0.025,
+    "switchDelaySeconds": 0.5,
+    "handZoom": {
+      "enabled": true,
+      "minScale": 0.25,
+      "maxScale": 4
+    },
+    "gridCellSize": 0.06,
+    "screens": {
+      "distance": 1.1,
+      "width": 0.5,
+      "height": 0,
+      "sideAngle": 34
+    }
+  },
+  "markers": {
+    "marker 0": {
+      "items": [
+        {
+          "file": "BookModel.glb",
+          "title": "Tree",
+          "description": "3D model"
+        },
+        {
+          "file": "poster.png",
+          "title": "Poster",
+          "description": "Event poster"
+        },
+        {
+          "file": "utopize-logo.png",
+          "title": "Utopize",
+          "description": "Logo"
+        },
+        {
+          "file": "testvideo.mp4",
+          "title": "Video",
+          "description": "Test video"
+        },
+        {
+          "file": "images.jpg",
+          "title": "images",
+          "description": ""
+        }
+      ],
+      "audio": {
+        "file": "narration-test.mp3",
+        "autoplay": true,
+        "loop": false
+      }
+    },
+    "marker 1": {
+      "items": [
+        {
+          "file": "gmaps-360.jpg",
+          "title": "Street view",
+          "description": "Bring the book close",
+          "type": "portal",
+          "yawOffset": 0,
+          "enterDistance": 0.22
+        },
+        {
+          "file": "poster.png",
+          "title": "Poster",
+          "description": "Event poster"
+        }
+      ],
+      "audio": null
+    }
+  }
+}

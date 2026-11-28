@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "books": [
+    {
+      "id": "utopize",
+      "title": "Utopize",
+      "description": "Utopize tangible VR book",
+      "cover": "books/utopize/cover.png",
+      "layout": "books/utopize/layout.json"
+    }
+  ]
+}

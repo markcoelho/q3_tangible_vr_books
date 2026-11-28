@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Utopize Book Editor</title>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+  <style>
+:root {
+  --bg: #101223;
+  --panel: #171a2e;
+  --card: #1e2238;
+  --field: #14172a;
+  --line: #2c3150;
+  --text: #e8eaf6;
+  --muted: #9aa0c3;
+  --accent: #8b74ff;
+  --cyan: #50afff;
+  --ok: #57d68d;
+  --warn: #ffb55c;
+  --err: #ff6b7a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.link { background: none; border: 0; padding: 2px 4px; color: var(--muted); }
+button.link:hover { color: var(--text); }
+button.danger:hover { color: var(--err); border-color: var(--err); }
+button:disabled { opacity: .4; cursor: default; }
+input, select { background: var(--field); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; width: 100%; min-width: 0; }
+input:focus, select:focus { outline: none; border-color: var(--accent); }
+input.missing { border-color: var(--warn); }
+input[type=checkbox] { width: auto; accent-color: var(--accent); }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0; }
+.steps { color: var(--muted); font-size: 12.5px; flex: 1; }
+.steps b { color: var(--text); font-weight: 600; }
+#status { font-size: 12.5px; color: var(--muted); }
+#status.dirty { color: var(--warn); } #status.ok { color: var(--ok); } #status.err { color: var(--err); }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(400px, 1fr) minmax(360px, 1fr); }
+aside, #editor, #previewCol { overflow-y: auto; padding: 14px; }
+aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+#previewCol { border-left: 1px solid var(--line); }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 8px; font-weight: 650; }
+h3 { font-size: 11.5px; color: var(--muted); margin: 10px 0 6px; font-weight: 600; }
+
+.marker-list { display: flex; flex-direction: column; gap: 6px; }
+.marker-btn { text-align: left; padding: 8px 10px; }
+.marker-btn.on { border-color: var(--accent); background: #2a2550; }
+.marker-btn b { display: block; }
+.marker-btn span { font-size: 11.5px; color: var(--muted); }
+.add-row { display: flex; gap: 6px; }
+.book-fields { display: flex; gap: 8px; margin-top: 8px; }
+.book-fields .cover { flex: none; width: 64px; height: 64px; border-radius: 8px; background: var(--field); border: 1px dashed var(--line); display: grid; place-items: center; color: var(--muted); cursor: pointer; overflow: hidden; }
+.book-fields .cover:hover { border-color: var(--accent); }
+.book-fields .cover img { width: 100%; height: 100%; object-fit: cover; }
+.picker { position: fixed; inset: 0; background: #0009; display: grid; place-items: center; z-index: 10; }
+.picker-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; width: min(760px, 94vw); max-height: 84vh; display: flex; flex-direction: column; }
+.picker-head, .picker-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
+.picker-foot { border-top: 1px solid var(--line); justify-content: flex-start; }
+.picker-grid { overflow-y: auto; padding: 12px 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.picker-tile { padding: 0; display: flex; flex-direction: column; overflow: hidden; text-align: left; }
+.picker-tile .pic { height: 90px; display: grid; place-items: center; background: #0004; font-size: 28px; }
+.picker-tile .pic img, .picker-tile .pic video, .picker-tile .pic model-viewer { width: 100%; height: 100%; object-fit: cover; }
+.picker-tile span { font-size: 11.5px; padding: 5px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.start { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 10px; text-align: center; color: var(--muted); }
+.start .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.book-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.add-row select { flex: 1; }
+
+.settings label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+.settings label input[type=number] { width: 72px; }
+details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+pre.json { font: 11.5px/1.4 Consolas, monospace; white-space: pre; overflow: auto; max-height: 300px; background: var(--field); padding: 8px; border-radius: 7px; }
+
+.editor-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.editor-head h2 { font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--text); margin: 0; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.section-title { font-weight: 650; }
+.section-help { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+.types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.types button { border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+.types button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* The 3x3 grid editor */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.cell { aspect-ratio: 1; border-radius: 10px; background: var(--field); border: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; cursor: pointer; padding: 0; text-align: center; position: relative; }
+.cell:hover { border-color: var(--accent); }
+.cell.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.cell.empty { border-style: dashed; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; }
+.cell.drop { border-color: var(--cyan); box-shadow: 0 0 0 2px var(--cyan); }
+.cell .pic { flex: 1; min-height: 0; display: grid; place-items: center; background: #0004; font-size: 26px; }
+.cell .pic img, .cell .pic video, .cell .pic model-viewer { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cell .t { font-size: 12px; font-weight: 600; padding: 3px 6px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cell .t.none { color: var(--warn); }
+.cell .d { font-size: 10.5px; color: var(--muted); padding: 0 6px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 15px; }
+.cell .badge { position: absolute; top: 4px; left: 4px; font-size: 10px; background: #000a; border-radius: 5px; padding: 1px 5px; }
+
+.item-box { border-top: 1px solid var(--line); padding-top: 12px; }
+.file-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.thumb { flex: none; width: 96px; height: 64px; border-radius: 8px; background: var(--field); border: 1px dashed var(--line); overflow: hidden; display: grid; place-items: center; color: var(--muted); font-size: 22px; cursor: pointer; }
+.thumb:hover { border-color: var(--accent); }
+.thumb img, .thumb video, .thumb model-viewer { width: 100%; height: 100%; object-fit: cover; display: block; }
+.file-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.file-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-name.none { color: var(--warn); }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.fields label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.fields .wide { grid-column: 1 / -1; }
+.unit { color: var(--muted); font-size: 11.5px; }
+.req { color: var(--warn); font-size: 11.5px; }
+.check { flex-direction: row !important; align-items: center; gap: 8px !important; }
+.item-actions { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+
+/* 2D preview */
+.view { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); user-select: none; }
+.view .label { position: absolute; left: 10px; top: 8px; font-size: 11px; color: var(--muted); }
+.screens { position: absolute; left: 0; right: 0; top: 12%; display: flex; justify-content: center; gap: 2%; perspective: 500px; }
+.screen { width: 28%; aspect-ratio: 1 / .62; border: 2px solid #ffffff55; border-radius: 6px; background: #ffffff08; display: grid; place-items: center; color: #ffffff88; font-size: 11px; }
+.screen.left { transform: rotateY(22deg); transform-origin: right; }
+.screen.right { transform: rotateY(-22deg); transform-origin: left; }
+.book { position: absolute; left: 50%; bottom: 3%; width: 46%; aspect-ratio: 20 / 22; transform: translateX(-50%) perspective(500px) rotateX(40deg); transform-origin: bottom; background: #ece6d6; border-radius: 3px; box-shadow: 0 6px 14px #0008; display: grid; place-items: center; }
+.book-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3%; width: 86%; aspect-ratio: 1; }
+.mini { background: #1e1e24; border-radius: 4px; display: flex; flex-direction: column; overflow: hidden; color: #fff; }
+.mini.empty { background: transparent; }
+.mini .pic { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 14px; margin: 4% 4% 0; overflow: hidden; }
+.mini .pic img, .mini .pic video { width: 100%; height: 100%; object-fit: contain; }
+.mini .portal { width: 70%; aspect-ratio: 1; border-radius: 50%; background-size: cover; background-position: center; box-shadow: 0 0 0 2px #5fd0ffaa; }
+.mini .t { font-size: 8px; font-weight: 700; padding: 1px 3px 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini .d { font-size: 6.5px; color: #aab; padding: 0 3px 2px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 9px; }
+.audio-pill { position: absolute; left: 4%; bottom: 30%; background: #1c1c20cc; border-radius: 8px; padding: 4px 10px; font-size: 11px; color: #fffc; opacity: .65; cursor: pointer; max-width: 30%; display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; }
+.audio-pill:hover { opacity: 1; }
+.audio-pill .name { overflow: hidden; text-overflow: ellipsis; }
+.view-note { margin-top: 8px; color: var(--muted); font-size: 12px; }
+.empty-msg { color: var(--muted); padding: 30px 0; text-align: center; }
+
+@media (max-width: 1100px) {
+  main { grid-template-columns: 210px 1fr; overflow-y: auto; }
+  aside, #editor, #previewCol { overflow: visible; }
+  #previewCol { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+  .steps { order: 9; flex-basis: 100%; }
+}
+@media (max-width: 700px) {
+  main { grid-template-columns: 1fr; }
+  aside { border-right: 0; }
+}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Utopize Book Editor</h1>
+    <div class="steps"><b>1</b> Open the content folder · <b>2</b> Pick a book, fill each marker's 3 × 3 grid · <b>3</b> Save · <b>4</b> Commit &amp; push: the headset gets it next launch</div>
+    <span id="status"></span>
+    <button id="openFolder" title="The local copy of the content repository (the folder with books.json): edit and save in place">Open content folder…</button>
+    <button id="importFolder" title="Load the content repository folder in any browser (read only: Save downloads the files)">Import folder…</button>
+    <input type="file" id="importInput" webkitdirectory multiple hidden>
+    <button id="save" class="primary" title="Ctrl+S">Save</button>
+  </header>
+
+  <main>
+    <aside>
+      <div>
+        <h2>Book</h2>
+        <div class="add-row">
+          <select id="bookSelect" aria-label="Book"></select>
+          <button id="newBook" title="Add a book">+ New</button>
+        </div>
+        <div id="bookFields" class="book-fields">
+          <div class="cover" id="bookCover" title="Cover shown in the headset's book menu: click to choose one from media/"></div>
+          <div class="book-text">
+            <input type="text" id="bookTitle" placeholder="Title (book menu)">
+            <input type="text" id="bookDescription" placeholder="Description (optional)">
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2>Markers</h2>
+        <div id="markerList" class="marker-list"></div>
+      </div>
+      <div class="add-row">
+        <select id="newMarkerId" aria-label="Marker to add"></select>
+        <button id="addMarker">+ Add</button>
+      </div>
+      <div class="settings">
+        <h2>Settings</h2>
+        <label>Marker size (cm) <input type="number" id="markerSize" step="0.1" min="0.5" max="100"></label>
+        <label>Grid card size (cm) <input type="number" id="cellSize" step="0.5" min="2" max="20"></label>
+        <label>Switch delay (s) <input type="number" id="switchDelay" step="0.1" min="0" max="10"></label>
+        <label class="check"><input type="checkbox" id="zoomEnabled"> Two-hand zoom</label>
+        <div id="zoomRange">
+          <label>Smallest zoom <input type="number" id="zoomMin" step="0.05" min="0.05" max="1"></label>
+          <label>Largest zoom <input type="number" id="zoomMax" step="0.5" min="1" max="20"></label>
+        </div>
+        <h3>Screens in front of the user</h3>
+        <label>Distance (cm) <input type="number" id="screenDistance" step="5" min="40" max="500"></label>
+        <label>Window width (cm) <input type="number" id="screenWidth" step="5" min="10" max="300"></label>
+        <label>Height vs. eyes (cm) <input type="number" id="screenHeight" step="5"></label>
+        <label>Side screen angle (°) <input type="number" id="screenAngle" step="1" min="10" max="80"></label>
+      </div>
+      <details>
+        <summary>View layout.json</summary>
+        <pre id="jsonView" class="json"></pre>
+      </details>
+    </aside>
+
+    <section id="editor"></section>
+
+    <section id="previewCol">
+      <h2>What the user sees</h2>
+      <div class="view" id="view"></div>
+      <div class="view-note">In the headset: pinch a card on the book with the hand laser and drag it up. The screen it will land on lights up (left, center or right); dropping it on a screen that has a window adds it as a tab. Drag a window or tab down to the book to put it back. Portals stay on the book: bring the book close to enter.</div>
+    </section>
+  </main>
+
+<script type="module">
+// Utopize Book Editor: edits the books in this content repository (books.json, and each book's layout.json:
+// per marker up to 9 items on a 3x3 grid on the book, plus audio).
+
+const MAX_MARKER_ID = 49;
+const MAX_ITEMS = 9;
+const VIDEO_EXT = ['.mp4', '.mov', '.webm', '.m4v'];
+const ACCEPT = { item: '.png,.jpg,.jpeg,.glb,.gltf,' + VIDEO_EXT.join(','), audio: '.mp3,.wav,.ogg' };
+const ICONS = { model: '🧊', image: '🖼', video: '🎬', portal: '🌐', audio: '🎵' };
+
+let layout = null;
+let selected = null;   // "marker N"
+let selectedItem = 0;  // index in the marker's items
+let dirty = false;
+
+const $ = (id) => document.getElementById(id);
+const ext = (name) => (name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
+const isVideo = (file) => VIDEO_EXT.includes(ext(file || ''));
+const isModel = (file) => ['.glb', '.gltf'].includes(ext(file || ''));
+const kindOf = (item) => (item.type === 'portal' ? 'portal' : isModel(item.file) ? 'model' : isVideo(item.file) ? 'video' : 'image');
+const markerId = (key) => parseInt(key.replace(/\D+/g, ''), 10);
+const markerKeys = () => Object.keys(layout.markers).sort((a, b) => markerId(a) - markerId(b));
+const num = (v, fallback) => (typeof v === 'number' && isFinite(v) ? v : fallback);
+const round = (v, d = 4) => +v.toFixed(d);
+const baseName = (file) => (file || '').replace(/\.[^.]+$/, '');
+
+// ---------------------------------------------------------------------------------------------------
+// Layout model
+// ---------------------------------------------------------------------------------------------------
+
+// Older layouts (attachedToMarker / floatingInFrontOfUser) become items on the grid.
+function migrateMarker(m) {
+  if (Array.isArray(m.items)) return m;
+  const items = [];
+  const add = (file, title, extra = {}) => { if (file) items.push({ file, title: title || baseName(file), description: '', ...extra }); };
+  for (const slot of ['attachedToMarker', 'floatingInFrontOfUser']) {
+    const e = m[slot];
+    if (!e) continue;
+    if (e.class === 'tabs') (e.tabs || []).forEach((t) => add(t.file, t.title));
+    else if (e.class === 'portal') add(e.file, baseName(e.file), { type: 'portal', yawOffset: num(e.yawOffset, 0), enterDistance: num(e.enterDistance, 0.22) });
+    else add(e.file);
+  }
+  return { items: items.slice(0, MAX_ITEMS), audio: m.audio || null };
+}
+
+function normalize(data) {
+  data = data && typeof data === 'object' ? data : {};
+  data.version = data.version || 1;
+  const s = data.settings = data.settings || {};
+  s.markerSizeMeters = num(s.markerSizeMeters, 0.05);
+  s.switchDelaySeconds = num(s.switchDelaySeconds, 0.5);
+  s.handZoom = s.handZoom || {};
+  s.handZoom.enabled = s.handZoom.enabled !== false;
+  s.handZoom.minScale = num(s.handZoom.minScale, 0.25);
+  s.handZoom.maxScale = num(s.handZoom.maxScale, 4);
+  s.gridCellSize = num(s.gridCellSize, 0.06);
+  s.screens = s.screens || {};
+  s.screens.distance = num(s.screens.distance, 1.1);
+  s.screens.width = num(s.screens.width, 0.5);
+  s.screens.height = num(s.screens.height, 0);
+  s.screens.sideAngle = num(s.screens.sideAngle, 34);
+  data.markers = data.markers && typeof data.markers === 'object' ? data.markers : {};
+  for (const key of Object.keys(data.markers)) {
+    const m = migrateMarker(data.markers[key] || {});
+    m.items = (m.items || []).filter(Boolean);
+    if (!('audio' in m)) m.audio = null;
+    data.markers[key] = m;
+  }
+  return data;
+}
+
+function stringify(data) {
+  return JSON.stringify(data, null, 2).replace(/\[\s+([-\d.eE+,\s]+?)\s+\]/g, (_, inner) => `[${inner.split(/,\s*/).join(', ')}]`) + '\n';
+}
+
+function setStatus(text, kind = '') {
+  $('status').className = kind;
+  $('status').textContent = text;
+}
+
+function changed(rebuild = false) {
+  dirty = true;
+  setStatus('Unsaved changes', 'dirty');
+  if (rebuild) renderEditor();
+  else refreshGridCells();
+  renderMarkerList();
+  renderPreview();
+  $('jsonView').textContent = stringify(layout);
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Content: this page lives in the content repository next to books.json. "Open content folder…" gives it the
+// local clone (Chrome / Edge), so Save writes books.json, the book's layout.json and new media straight into
+// it; then commit and push (e.g. GitHub Desktop). Without the folder (e.g. opened from GitHub Pages), it reads
+// the published files and Save downloads them instead.
+// ---------------------------------------------------------------------------------------------------
+
+let catalog = null;    // books.json
+let bookId = null;     // the book being edited (its folder name in books/)
+let catalogDirty = false;
+let source = null;     // where the content is read from / saved to (see the Source classes below)
+const mediaFiles = new Map();  // name -> blob URL of the book's media files (for previews)
+const pickedFiles = new Map(); // name -> File added to media/ but not written yet (read-only sources: downloaded on save)
+let mediaNames = [];           // the files in the book's media/ folder
+
+const book = () => (catalog && catalog.books ? catalog.books.find((b) => b.id === bookId) : null);
+const bookFolder = () => `books/${bookId}/`;
+const safeFileName = (name) => {
+  const dot = name.lastIndexOf('.');
+  const base = (dot > 0 ? name.slice(0, dot) : name).normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'file';
+  return base + (dot > 0 ? name.slice(dot).toLowerCase() : '');
+};
+const slug = (text) => (text || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'book';
+
+function useLayout(data) {
+  layout = normalize(data);
+  selected = markerKeys()[0] || null;
+  selectedItem = 0;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Sources: where the repository's files come from.
+// - FolderSource: the local clone opened with "Open content folder…" (Chrome / Edge): reads and saves in place.
+// - FilesSource:  a folder imported with "Import folder…" (any browser): read only, Save downloads.
+// - WebSource:    the published site (this page on GitHub Pages): read only, Save downloads.
+// ---------------------------------------------------------------------------------------------------
+
+class FolderSource {
+  constructor(handle) { this.handle = handle; this.name = handle.name; this.canWrite = true; }
+  async dir(path, create = false) {
+    let dir = this.handle;
+    for (const part of path.split('/').filter(Boolean)) dir = await dir.getDirectoryHandle(part, { create });
+    return dir;
+  }
+  async list(path) {
+    try {
+      const names = [];
+      for await (const [name, handle] of (await this.dir(path)).entries()) names.push({ name, folder: handle.kind === 'directory' });
+      return names;
+    } catch { return []; }
+  }
+  async read(path) {
+    const parts = path.split('/');
+    return (await (await this.dir(parts.slice(0, -1).join('/'))).getFileHandle(parts.pop())).getFile();
+  }
+  async write(path, data) {
+    const parts = path.split('/');
+    const dir = await this.dir(parts.slice(0, -1).join('/'), true);
+    const writable = await (await dir.getFileHandle(parts.pop(), { create: true })).createWritable();
+    await writable.write(data);
+    await writable.close();
+  }
+  url() { return null; }
+}
+
+class FilesSource {
+  constructor(files) {
+    this.files = new Map();
+    for (const file of files) this.files.set(file.webkitRelativePath.split('/').slice(1).join('/'), file);
+    this.name = files.length ? files[0].webkitRelativePath.split('/')[0] : 'folder';
+    this.canWrite = false;
+  }
+  async list(path) {
+    const prefix = path.replace(/\/?$/, '/').replace(/^\//, '');
+    const names = new Map();
+    for (const key of this.files.keys()) {
+      if (!key.startsWith(prefix)) continue;
+      const rest = key.slice(prefix.length).split('/');
+      names.set(rest[0], { name: rest[0], folder: rest.length > 1 });
+    }
+    return [...names.values()];
+  }
+  async read(path) {
+    const file = this.files.get(path);
+    if (!file) throw new Error(`${path} not found`);
+    return file;
+  }
+  url() { return null; }
+}
+
+class WebSource {
+  constructor() {
+    this.name = location.host;
+    this.canWrite = false;
+    // GitHub Pages: user.github.io/repo/ -> the repository, to list folders through GitHub's API.
+    const user = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : null;
+    const repo = location.pathname.split('/').filter(Boolean)[0];
+    this.api = user && repo ? `https://api.github.com/repos/${user}/${repo}/contents/` : null;
+  }
+  async list(path) {
+    if (!this.api) return [];
+    try {
+      const response = await fetch(this.api + path.replace(/\/$/, ''));
+      if (!response.ok) return [];
+      return (await response.json()).map((e) => ({ name: e.name, folder: e.type === 'dir' }));
+    } catch { return []; }
+  }
+  async read(path) {
+    const response = await fetch(path, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    return response.blob();
+  }
+  url(path) { return path.split('/').map(encodeURIComponent).join('/'); }
+}
+
+const readJson = async (path) => JSON.parse(await (await source.read(path)).text());
+
+// ---- Loading --------------------------------------------------------------------------------------------
+
+async function useSource(next) {
+  try {
+    await next.read('books.json');
+  } catch {
+    setStatus(`"${next.name}" has no books.json: pick the content repository folder (q3_tangible_vr_books).`, 'err');
+    return false;
+  }
+  source = next;
+  await loadCatalog();
+  return true;
+}
+
+// The book list: every folder in books/, plus the books in books.json.
+async function loadCatalog() {
+  try { catalog = await readJson('books.json'); } catch { catalog = {}; }
+  catalog.version = catalog.version || 1;
+  catalog.books = Array.isArray(catalog.books) ? catalog.books : [];
+  catalogDirty = false;
+  for (const entry of await source.list('books')) {
+    if (entry.folder && !catalog.books.some((b) => b.id === entry.name)) {
+      catalog.books.push({ id: entry.name, title: entry.name, description: '', cover: null, layout: `books/${entry.name}/layout.json` });
+      catalogDirty = true; // saved into books.json with the next Save
+    }
+  }
+  if (!book()) bookId = catalog.books[0] ? catalog.books[0].id : null;
+  await loadBook(bookId);
+}
+
+async function loadBook(id) {
+  bookId = id;
+  pickedFiles.clear();
+  for (const url of mediaFiles.values()) URL.revokeObjectURL(url);
+  mediaFiles.clear();
+  mediaCache.clear();
+  mediaNames = [];
+  if (!book()) {
+    layout = null;
+    renderAll();
+    return;
+  }
+  try {
+    useLayout(await readJson(book().layout));
+  } catch {
+    useLayout({ markers: { 'marker 0': { items: [], audio: null } } }); // a new book: empty layout
+  }
+  await readMedia();
+  dirty = false;
+  setStatus(`${source.name}: ${book().title}${source.canWrite ? '' : ' (read only: Save downloads the files)'}`, 'ok');
+  renderAll();
+}
+
+// The files in the book's media/ folder (previews come from them).
+async function readMedia() {
+  mediaNames = (await source.list(bookFolder() + 'media')).filter((e) => !e.folder).map((e) => e.name).sort();
+  if (!(source instanceof WebSource)) {
+    for (const name of mediaNames) {
+      try { mediaFiles.set(name, URL.createObjectURL(await source.read(bookFolder() + 'media/' + name))); } catch { /* skip */ }
+    }
+    try { if (book().cover) mediaFiles.set('#cover', URL.createObjectURL(await source.read(book().cover))); } catch { /* no cover */ }
+  }
+}
+
+function mediaSrc(file) {
+  if (!file) return null;
+  if (mediaFiles.has(file)) return mediaFiles.get(file);
+  return source && source.url ? source.url(bookFolder() + 'media/' + file) : null;
+}
+
+function coverSrc() {
+  const cover = book() && book().cover;
+  if (!cover) return null;
+  const name = cover.split('/').pop();
+  if (cover.startsWith(bookFolder() + 'media/') && mediaFiles.has(name)) return mediaFiles.get(name);
+  if (mediaFiles.has('#cover')) return mediaFiles.get('#cover');
+  return source && source.url ? source.url(cover) : null;
+}
+
+// ---- Choosing files: only from the book's media/ folder ------------------------------------------------
+
+const KIND_EXT = {
+  item: ['.png', '.jpg', '.jpeg', '.glb', ...VIDEO_EXT],
+  audio: ['.mp3', '.wav', '.ogg'],
+  cover: ['.png', '.jpg', '.jpeg'],
+};
+
+// Adds files from the computer to the book's media/ folder (written now, or with Save for read-only sources).
+async function addToMedia(files) {
+  for (let file of files) {
+    const name = safeFileName(file.name);
+    if (name !== file.name) file = new File([file], name, { type: file.type });
+    if (source.canWrite) await source.write(bookFolder() + 'media/' + name, file);
+    else pickedFiles.set(name, file);
+    if (mediaFiles.has(name)) URL.revokeObjectURL(mediaFiles.get(name));
+    mediaFiles.set(name, URL.createObjectURL(file));
+    for (const key of [...mediaCache.keys()]) if (key.endsWith('|' + name)) mediaCache.delete(key);
+    if (!mediaNames.includes(name)) mediaNames.push(name);
+  }
+  mediaNames.sort();
+}
+
+function browse(kind, onPicked) {
+  if (!book()) return;
+  const allowed = KIND_EXT[kind] || KIND_EXT.item;
+  const close = () => overlay.remove();
+  const grid = el('div', { class: 'picker-grid' });
+  const fill = () => {
+    const names = mediaNames.filter((n) => allowed.includes(ext(n)));
+    grid.replaceChildren(...(names.length ? names.map((name) => el('button', {
+      class: 'picker-tile', title: name, onclick: () => { close(); onPicked(name); },
+    }, el('div', { class: 'pic' }, kind === 'audio' ? ICONS.audio : (mediaElement(name, 'pick') || ICONS[isModel(name) ? 'model' : isVideo(name) ? 'video' : 'image'])),
+    el('span', {}, name))) : [el('div', { class: 'muted small' }, `No ${kind === 'audio' ? 'audio' : 'usable'} files in ${bookFolder()}media/ yet. Add some below.`)]));
+  };
+  const add = el('input', { type: 'file', multiple: true, accept: allowed.join(','), hidden: true });
+  add.addEventListener('change', async () => {
+    try { await addToMedia([...add.files]); } catch (err) { setStatus(`Could not add: ${err.message}`, 'err'); }
+    fill();
+  });
+  const overlay = el('div', { class: 'picker', onclick: (e) => { if (e.target === overlay) close(); } },
+    el('div', { class: 'picker-box' },
+      el('div', { class: 'picker-head' }, el('b', {}, `Choose from ${bookFolder()}media/`),
+        el('button', { class: 'link', onclick: close }, '✕')),
+      grid,
+      el('div', { class: 'picker-foot' },
+        el('button', { onclick: () => add.click() }, '+ Add files to media…'), add,
+        el('span', { class: 'muted small' }, source.canWrite ? 'Copied into the folder right away.' : 'Downloaded with Save.'))));
+  document.body.append(overlay);
+  fill();
+}
+
+// ---- Saving ---------------------------------------------------------------------------------------------
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  el('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function problems() {
+  const list = [];
+  for (const key of markerKeys()) {
+    layout.markers[key].items.forEach((item, i) => {
+      if (!item.file) list.push(`Marker ${markerId(key)}, card ${i + 1}: no file`);
+      else if (!mediaNames.includes(item.file)) list.push(`Marker ${markerId(key)}, card ${i + 1}: "${item.file}" is not in media/`);
+      if (!(item.title || '').trim()) list.push(`Marker ${markerId(key)}, card ${i + 1}: no title`);
+    });
+  }
+  return list;
+}
+
+async function save() {
+  if (!book() || !layout) return;
+  const missing = problems();
+  if (missing.length && !confirm(`These cards aren't finished, so the app will skip them:\n\n${missing.join('\n')}\n\nSave anyway?`)) return;
+  try {
+    if (source.canWrite) {
+      await source.write(book().layout, new Blob([stringify(layout)]));
+      if (catalogDirty) await source.write('books.json', new Blob([stringify(catalog)]));
+      setStatus(`Saved ${book().title} into ${source.name} at ${new Date().toLocaleTimeString()}. Now commit and push.`, 'ok');
+    } else {
+      for (const file of pickedFiles.values()) { download(file, file.name); await new Promise((r) => setTimeout(r, 300)); }
+      download(new Blob([stringify(layout)], { type: 'application/json' }), 'layout.json');
+      if (catalogDirty) download(new Blob([stringify(catalog)], { type: 'application/json' }), 'books.json');
+      setStatus(`Downloaded. Put layout.json in ${bookFolder()}${pickedFiles.size ? `, the new files in ${bookFolder()}media/` : ''}${catalogDirty ? ', books.json at the top' : ''}, then push.`, 'ok');
+      pickedFiles.clear();
+    }
+  } catch (err) {
+    setStatus(`Save failed: ${err.message}`, 'err');
+    return;
+  }
+  catalogDirty = false;
+  dirty = false;
+  renderAll();
+}
+
+// ---- Books -----------------------------------------------------------------------------------------------
+
+function renderBooks() {
+  const select = $('bookSelect');
+  const books = catalog ? catalog.books : [];
+  select.replaceChildren(...(books.length
+    ? books.map((b) => el('option', { value: b.id, selected: b.id === bookId }, b.id + (b.title && b.title !== b.id ? ` (${b.title})` : '')))
+    : [el('option', { value: '' }, source ? 'No books yet' : 'Open the content folder first')]));
+  select.disabled = !books.length;
+  $('newBook').disabled = !source;
+  const b = book();
+  $('bookFields').hidden = !b;
+  if (!b) return;
+  for (const [id, key] of [['bookTitle', 'title'], ['bookDescription', 'description']]) {
+    const input = $(id);
+    input.value = b[key] || '';
+    input.oninput = () => { b[key] = input.value; catalogDirty = true; changed(); renderBookOptions(); };
+  }
+  const src = coverSrc();
+  $('bookCover').replaceChildren(src ? el('img', { src, alt: '' }) : '+');
+}
+
+function renderBookOptions() {
+  [...$('bookSelect').options].forEach((o) => {
+    const b = catalog.books.find((x) => x.id === o.value);
+    if (b) o.textContent = b.id + (b.title && b.title !== b.id ? ` (${b.title})` : '');
+  });
+}
+
+async function switchBook(id) {
+  if (id === bookId) return;
+  if ((dirty || catalogDirty) && !confirm('Discard the unsaved changes of this book?')) { renderBooks(); return; }
+  await loadBook(id);
+}
+
+async function newBook() {
+  if (!source) return;
+  const title = prompt('Name of the new book:');
+  if (!title || !title.trim()) return;
+  let id = slug(title), n = 2;
+  while (catalog.books.some((b) => b.id === id)) id = `${slug(title)}-${n++}`;
+  catalog.books.push({ id, title: title.trim(), description: '', cover: null, layout: `books/${id}/layout.json` });
+  catalogDirty = true;
+  if (source.canWrite) {
+    try { await source.dir(`books/${id}/media`, true); } catch { /* created on save */ }
+  }
+  const settings = layout ? JSON.parse(JSON.stringify(layout.settings)) : {};
+  await loadBook(id);
+  useLayout({ settings, markers: { 'marker 0': { items: [], audio: null } } });
+  dirty = true;
+  setStatus(`New book "${title.trim()}" (books/${id}/): add files to its media, fill the cards, then Save`, 'dirty');
+  renderAll();
+}
+
+// ---- The content folder ------------------------------------------------------------------------------------
+
+async function openFolder(handle) {
+  try {
+    handle = handle || await window.showDirectoryPicker({ id: 'utopize-content', mode: 'readwrite' });
+    if ((await handle.queryPermission({ mode: 'readwrite' })) !== 'granted'
+        && (await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') return;
+    if (await useSource(new FolderSource(handle))) rememberFolder(handle);
+  } catch (err) {
+    if (err.name !== 'AbortError') setStatus(`Could not open the folder: ${err.message}`, 'err');
+  }
+}
+
+// The folder is remembered (IndexedDB), so next time one click reopens it.
+function handlesDb() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open('utopize-content-editor', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('handles');
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function rememberFolder(handle) {
+  try { (await handlesDb()).transaction('handles', 'readwrite').objectStore('handles').put(handle, 'content'); } catch { /* not remembered */ }
+}
+async function rememberedFolder() {
+  try {
+    const db = await handlesDb();
+    return await new Promise((resolve) => {
+      const q = db.transaction('handles').objectStore('handles').get('content');
+      q.onsuccess = () => resolve(q.result || null);
+      q.onerror = () => resolve(null);
+    });
+  } catch { return null; }
+}
+
+// ---------------------------------------------------------------------------------------------------
+// UI helpers
+// ---------------------------------------------------------------------------------------------------
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v;
+    else if (k === 'style') node.style.cssText = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) node.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) node.append(c.nodeType ? c : document.createTextNode(c));
+  return node;
+}
+
+function numberField(label, unit, obj, key, fallback, { scale = 1, step = 1, min } = {}) {
+  const input = el('input', { type: 'number', step, min, value: round(num(obj[key], fallback) * scale, 2) });
+  input.addEventListener('input', () => {
+    const v = parseFloat(input.value);
+    if (!isFinite(v)) return;
+    obj[key] = round(v / scale);
+    changed();
+  });
+  return el('label', {}, el('span', {}, label, ' ', el('span', { class: 'unit' }, unit)), input);
+}
+
+function textField(label, obj, key, { required = false, placeholder = '', wide = false } = {}) {
+  const input = el('input', { type: 'text', value: obj[key] || '', placeholder, class: required && !(obj[key] || '').trim() ? 'missing' : '' });
+  input.addEventListener('input', () => {
+    obj[key] = input.value;
+    input.classList.toggle('missing', required && !input.value.trim());
+    changed();
+  });
+  return el('label', { class: wide ? 'wide' : '' }, el('span', {}, label, required ? el('span', { class: 'req' }, ' required') : null), input);
+}
+
+function checkField(label, checked, onChange) {
+  const input = el('input', { type: 'checkbox', checked });
+  input.addEventListener('change', () => onChange(input.checked));
+  return el('label', { class: 'check' }, input, label);
+}
+
+// <img>/<video>/<model-viewer> for a file, reused between redraws so videos don't restart.
+const mediaCache = new Map();
+function mediaElement(file, role) {
+  const src = mediaSrc(file);
+  if (!src) return null;
+  const key = role + '|' + file;
+  if (mediaCache.has(key)) return mediaCache.get(key).dataset.missing ? null : mediaCache.get(key);
+  let node;
+  if (isModel(file)) node = el('model-viewer', { src, 'auto-rotate': true, 'interaction-prompt': 'none' });
+  else if (isVideo(file)) { node = el('video', { src, muted: true, loop: true, autoplay: true, playsinline: true }); node.muted = true; }
+  else node = el('img', { src, alt: '' });
+  node.addEventListener('error', () => {
+    node.dataset.missing = '1';
+    node.replaceWith(el('span', {}, ICONS[isModel(file) ? 'model' : isVideo(file) ? 'video' : 'image']));
+  });
+  mediaCache.set(key, node);
+  return node;
+}
+
+function picture(item, role) {
+  if (!item.file) return '+';
+  if (kindOf(item) === 'portal') {
+    const src = mediaSrc(item.file);
+    return el('div', { class: 'portal', style: src ? `background-image:url("${src}")` : '' });
+  }
+  return mediaElement(item.file, role) || ICONS[kindOf(item)];
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Sidebar
+// ---------------------------------------------------------------------------------------------------
+
+function summary(m) {
+  const parts = [`${m.items.length} card${m.items.length === 1 ? '' : 's'}`];
+  if (m.audio) parts.push('audio');
+  return parts.join(' · ');
+}
+
+function renderMarkerList() {
+  $('markerList').replaceChildren(...markerKeys().map((key) => el('button', {
+    class: 'marker-btn' + (key === selected ? ' on' : ''),
+    onclick: () => { selected = key; selectedItem = 0; renderAll(); },
+  }, el('b', {}, `Marker ${markerId(key)}`), el('span', {}, summary(layout.markers[key])))));
+  if (!markerKeys().length) $('markerList').replaceChildren(el('span', { class: 'muted small' }, 'No markers yet.'));
+
+  const used = new Set(markerKeys().map(markerId));
+  const free = [];
+  for (let i = 0; i <= MAX_MARKER_ID; i++) if (!used.has(i)) free.push(i);
+  const select = $('newMarkerId');
+  const keep = select.value;
+  select.replaceChildren(...free.map((i) => el('option', { value: i, selected: String(i) === keep }, `Marker ${i}`)));
+  $('addMarker').disabled = free.length === 0;
+}
+
+function renderSettings() {
+  const s = layout.settings;
+  const bind = (id, get, set) => {
+    const input = $(id);
+    if (input.type === 'checkbox') input.checked = get(); else input.value = get();
+    input.oninput = input.onchange = () => {
+      const v = input.type === 'checkbox' ? input.checked : parseFloat(input.value);
+      if (input.type !== 'checkbox' && !isFinite(v)) return;
+      set(v);
+      $('zoomRange').hidden = !s.handZoom.enabled;
+      changed();
+    };
+  };
+  const cm = (obj, key) => [() => round(obj[key] * 100, 2), (v) => { obj[key] = round(v / 100); }];
+  bind('markerSize', ...cm(s, 'markerSizeMeters'));
+  bind('cellSize', ...cm(s, 'gridCellSize'));
+  bind('switchDelay', () => s.switchDelaySeconds, (v) => { s.switchDelaySeconds = v; });
+  bind('zoomEnabled', () => s.handZoom.enabled, (v) => { s.handZoom.enabled = v; });
+  bind('zoomMin', () => s.handZoom.minScale, (v) => { s.handZoom.minScale = v; });
+  bind('zoomMax', () => s.handZoom.maxScale, (v) => { s.handZoom.maxScale = v; });
+  bind('screenDistance', ...cm(s.screens, 'distance'));
+  bind('screenWidth', ...cm(s.screens, 'width'));
+  bind('screenHeight', ...cm(s.screens, 'height'));
+  bind('screenAngle', () => s.screens.sideAngle, (v) => { s.screens.sideAngle = v; });
+  $('zoomRange').hidden = !s.handZoom.enabled;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Marker editor: the 3x3 grid, the selected card's details, audio
+// ---------------------------------------------------------------------------------------------------
+
+let dragFrom = -1;
+
+function gridCell(marker, i) {
+  const item = marker.items[i];
+  if (!item) {
+    const canAdd = i === marker.items.length;
+    return el('button', {
+      class: 'cell empty', disabled: !canAdd, title: canAdd ? 'Add a card' : '',
+      onclick: () => browse('item', (name) => {
+        marker.items.push({ file: name, title: baseName(name), description: '' });
+        selectedItem = marker.items.length - 1;
+        changed(true);
+      }),
+    }, canAdd ? '+ Add card' : '');
+  }
+  const cell = el('button', {
+    class: 'cell' + (i === selectedItem ? ' on' : ''), draggable: 'true', title: 'Click to edit · drag to reorder',
+    onclick: () => { selectedItem = i; renderEditor(); },
+    ondragstart: () => { dragFrom = i; },
+    ondragover: (e) => { e.preventDefault(); cell.classList.add('drop'); },
+    ondragleave: () => cell.classList.remove('drop'),
+    ondrop: (e) => {
+      e.preventDefault();
+      if (dragFrom < 0 || dragFrom === i) return;
+      const [moved] = marker.items.splice(dragFrom, 1);
+      marker.items.splice(i, 0, moved);
+      selectedItem = i;
+      dragFrom = -1;
+      changed(true);
+    },
+  },
+  el('div', { class: 'pic' }, picture(item, 'cell')),
+  el('div', { class: 't' + ((item.title || '').trim() ? '' : ' none') }, (item.title || '').trim() || 'Needs a title'),
+  el('div', { class: 'd' }, item.description || ''),
+  kindOf(item) === 'portal' ? el('span', { class: 'badge' }, '360° portal') : null);
+  return cell;
+}
+
+function refreshGridCells() {
+  const grid = document.querySelector('#editor .grid');
+  if (!grid || !selected) return;
+  const marker = layout.markers[selected];
+  grid.replaceChildren(...Array.from({ length: MAX_ITEMS }, (_, i) => gridCell(marker, i)));
+}
+
+function itemEditor(marker) {
+  const item = marker.items[selectedItem];
+  if (!item) return el('div', { class: 'muted small' }, marker.items.length ? 'Click a card to edit it.' : 'Add the first card: an image, a video, a 3D model (.glb) or a 360° image.');
+  const kind = kindOf(item);
+  const pick = () => browse('item', (name) => {
+    item.file = name;
+    if (!(item.title || '').trim()) item.title = baseName(name);
+    if (item.type === 'portal' && (isModel(name) || isVideo(name))) delete item.type;
+    changed(true);
+  });
+  const fields = [
+    textField('Title', item, 'title', { required: true, placeholder: 'Shown under the card' }),
+    textField('Description', item, 'description', { placeholder: 'Optional, one short line' }),
+  ];
+  if (kind === 'image' || kind === 'portal') {
+    fields.push(el('div', { class: 'wide' }, checkField('360° image: show it as a portal (stays on the book; bring the book close to step inside)', kind === 'portal', (on) => {
+      if (on) Object.assign(item, { type: 'portal', yawOffset: num(item.yawOffset, 0), enterDistance: num(item.enterDistance, 0.22) });
+      else { delete item.type; delete item.yawOffset; delete item.enterDistance; }
+      changed(true);
+    })));
+  }
+  if (kind === 'portal') {
+    fields.push(numberField('Enter when closer than', 'cm', item, 'enterDistance', 0.22, { scale: 100, step: 1, min: 5 }));
+    fields.push(numberField('Turn the 360 image', '°', item, 'yawOffset', 0, { step: 15 }));
+  }
+  const move = (d) => { const j = selectedItem + d; [marker.items[selectedItem], marker.items[j]] = [marker.items[j], marker.items[selectedItem]]; selectedItem = j; changed(true); };
+  return el('div', { class: 'item-box' },
+    el('div', { class: 'file-row' },
+      el('div', { class: 'thumb', title: 'Choose a file', onclick: pick }, picture(item, 'thumb')),
+      el('div', { class: 'file-info' },
+        el('span', { class: 'file-name' + (item.file ? '' : ' none'), title: item.file || '' }, item.file || 'No file chosen yet'),
+        el('span', { class: 'muted small' }, { model: '3D model', image: 'Image', video: 'Video', portal: '360° portal' }[kind]),
+        el('button', { onclick: pick }, 'Change file…'),
+        pickedFiles.has(item.file) ? el('span', { class: 'muted small' }, 'New file: copied into media/ when you save') : null)),
+    el('div', { class: 'fields' }, fields),
+    el('div', { class: 'item-actions' },
+      el('button', { disabled: selectedItem === 0, onclick: () => move(-1) }, '◀ Move earlier'),
+      el('button', { disabled: selectedItem === marker.items.length - 1, onclick: () => move(1) }, 'Move later ▶'),
+      el('button', { class: 'danger', onclick: () => { marker.items.splice(selectedItem, 1); selectedItem = Math.max(0, selectedItem - 1); changed(true); } }, 'Remove card')));
+}
+
+function fileRow(kind, file, onPicked) {
+  const pick = () => browse(kind, onPicked);
+  return el('div', { class: 'file-row' },
+    el('div', { class: 'thumb', title: 'Choose a file', onclick: pick }, ICONS.audio),
+    el('div', { class: 'file-info' },
+      el('span', { class: 'file-name' + (file ? '' : ' none'), title: file || '' }, file || 'No file chosen yet'),
+      el('button', { onclick: pick }, file ? 'Change file…' : 'Choose file…')));
+}
+
+function audioSection(marker) {
+  const a = marker.audio && typeof marker.audio === 'object' ? marker.audio : null;
+  const body = a ? [
+    fileRow('audio', a.file, (name) => { a.file = name; changed(true); }),
+    el('div', { class: 'fields' },
+      checkField('Play automatically', a.autoplay !== false, (v) => { a.autoplay = v; changed(); }),
+      checkField('Loop', a.loop === true, (v) => { a.loop = v; changed(); })),
+  ] : [];
+  return el('div', { class: 'section' },
+    el('div', { class: 'section-title' }, 'Audio narration / music'),
+    el('div', { class: 'section-help' }, 'A small player near the user while this marker is active (play, timeline, mute, collapse). Pauses when another marker becomes active.'),
+    el('div', { class: 'types' },
+      el('button', { class: a ? '' : 'on', onclick: () => { if (a) { marker.audio = null; changed(true); } } }, 'Nothing'),
+      el('button', { class: a ? 'on' : '', onclick: () => { if (!a) { marker.audio = { file: '', autoplay: true, loop: false }; changed(true); } } }, 'Audio')),
+    body);
+}
+
+function renderEditor() {
+  const box = $('editor');
+  if (!selected) {
+    box.replaceChildren(el('div', { class: 'empty-msg' }, 'No markers yet. Add one on the left.'));
+    return;
+  }
+  const marker = layout.markers[selected];
+  selectedItem = Math.min(selectedItem, Math.max(0, marker.items.length - 1));
+  box.replaceChildren(
+    el('div', { class: 'editor-head' },
+      el('h2', {}, `Marker ${markerId(selected)}`),
+      el('button', { class: 'danger', onclick: () => {
+        if (!confirm(`Remove marker ${markerId(selected)} from the layout?`)) return;
+        delete layout.markers[selected];
+        selected = markerKeys()[0] || null;
+        changed();
+        renderAll();
+      } }, 'Remove marker')),
+    el('div', { class: 'section' },
+      el('div', { class: 'section-title' }, 'Cards on the book (3 × 3)'),
+      el('div', { class: 'section-help' }, 'Laid flat on the book around the marker, left to right, top to bottom. Each needs a title. Drag cards here to reorder them.'),
+      el('div', { class: 'grid' }, Array.from({ length: MAX_ITEMS }, (_, i) => gridCell(marker, i))),
+      itemEditor(marker)),
+    audioSection(marker));
+}
+
+// ---------------------------------------------------------------------------------------------------
+// 2D preview: the three screens and the book with its grid of cards.
+// ---------------------------------------------------------------------------------------------------
+
+let previewAudio = null;
+
+function renderPreview() {
+  const view = $('view');
+  const marker = selected ? layout.markers[selected] : null;
+  if (!marker) { view.replaceChildren(); return; }
+
+  const screens = el('div', { class: 'screens' },
+    el('div', { class: 'screen left' }, 'Left'),
+    el('div', { class: 'screen' }, 'Center'),
+    el('div', { class: 'screen right' }, 'Right'));
+
+  const cards = Array.from({ length: MAX_ITEMS }, (_, i) => {
+    const item = marker.items[i];
+    if (!item) return el('div', { class: 'mini empty' });
+    return el('div', { class: 'mini' },
+      el('div', { class: 'pic' }, picture(item, 'view')),
+      el('div', { class: 't' }, item.title || ''),
+      el('div', { class: 'd' }, item.description || ''));
+  });
+  const kids = [el('span', { class: 'label' }, 'Headset view (not to scale)'), screens,
+    el('div', { class: 'book' }, el('div', { class: 'book-grid' }, cards))];
+
+  const au = marker.audio;
+  if (au && au.file) {
+    kids.push(el('div', { class: 'audio-pill', title: 'Click to play / pause', onclick: () => {
+      if (!previewAudio || previewAudio.dataset.file !== au.file) {
+        if (previewAudio) previewAudio.pause();
+        previewAudio = new Audio(mediaSrc(au.file));
+        previewAudio.dataset.file = au.file;
+      }
+      if (previewAudio.paused) previewAudio.play().catch(() => setStatus('Choose the audio file to play it here', 'err')); else previewAudio.pause();
+    } }, el('span', {}, '▶'), el('span', { class: 'name' }, au.file)));
+  }
+  view.replaceChildren(...kids);
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Wiring
+// ---------------------------------------------------------------------------------------------------
+
+function renderAll() {
+  renderBooks();
+  if (!layout) {
+    $('markerList').replaceChildren();
+    $('editor').replaceChildren(catalog
+      ? el('div', { class: 'empty-msg' }, 'No books yet: click + New.')
+      : el('div', { class: 'start' },
+        el('b', {}, 'Open the content repository folder (q3_tangible_vr_books, the one with books.json)'),
+        el('div', { class: 'row' },
+          window.showDirectoryPicker ? el('button', { class: 'primary', onclick: () => $('openFolder').click() }, 'Open content folder… (edit & save)') : null,
+          el('button', { onclick: () => $('importInput').click() }, 'Import folder… (read only)')),
+        el('span', { class: 'small' }, window.showDirectoryPicker
+          ? '"Open" saves straight into the folder (Chrome / Edge). "Import" works in any browser; Save then downloads the files.'
+          : 'This browser can\'t save into folders: Import, then Save downloads the files (Chrome or Edge can save in place).')));
+    $('view').replaceChildren();
+    $('jsonView').textContent = '';
+    return;
+  }
+  renderSettings();
+  renderMarkerList();
+  renderEditor();
+  renderPreview();
+  $('jsonView').textContent = stringify(layout);
+}
+
+$('save').addEventListener('click', save);
+let rememberedHandle = null;
+$('openFolder').addEventListener('click', () => {
+  const handle = !source ? rememberedHandle : null;
+  rememberedHandle = null;
+  openFolder(handle);
+});
+$('importFolder').addEventListener('click', () => $('importInput').click());
+$('importInput').addEventListener('change', async (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (files.length) await useSource(new FilesSource(files));
+});
+$('bookSelect').addEventListener('change', (e) => switchBook(e.target.value));
+$('newBook').addEventListener('click', newBook);
+$('bookCover').addEventListener('click', () => browse('cover', (name) => {
+  book().cover = bookFolder() + 'media/' + name;
+  catalogDirty = true;
+  changed();
+  renderBooks();
+}));
+$('addMarker').addEventListener('click', () => {
+  const id = $('newMarkerId').value;
+  if (id === '' || !layout) return;
+  selected = `marker ${id}`;
+  selectedItem = 0;
+  layout.markers[selected] = { items: [], audio: null };
+  changed();
+  renderAll();
+});
+addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+});
+addEventListener('beforeunload', (e) => { if (dirty || catalogDirty) e.preventDefault(); });
+
+// Start: the remembered content folder if it's still allowed; else, on the web, the published files.
+if (!window.showDirectoryPicker) $('openFolder').hidden = true;
+rememberedHandle = window.showDirectoryPicker ? await rememberedFolder() : null;
+if (rememberedHandle && (await rememberedHandle.queryPermission({ mode: 'readwrite' })) === 'granted') {
+  await openFolder(rememberedHandle);
+  rememberedHandle = null;
+} else if (location.protocol.startsWith('http') && await useSource(new WebSource())) {
+  // reading the published content
+} else {
+  layout = null;
+  renderAll();
+  setStatus('Open the content folder to start', 'dirty');
+}
+if (rememberedHandle && !source) $('openFolder').textContent = `Open ${rememberedHandle.name}`;
+</script>
+</body>
+</html>

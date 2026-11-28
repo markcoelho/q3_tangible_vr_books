@@ -2,6 +2,21 @@
 
 The content of the Utopize Tangible VR Book app (Quest 3). When the app starts, it downloads `books.json` from here, lets the user pick the book in front of them, then downloads that book's `layout.json` and media. To change what's in the headset, change the files here and push; no new APK is needed.
 
+## Editing: editor.html
+
+Open `editor.html` from your local copy of this repository:
+
+- **Open content folder…** (Chrome / Edge): pick this folder. Save writes straight into it. The folder is remembered.
+- **Import folder…** (any browser): pick this folder. Read only: Save downloads the changed files, which you then copy in.
+
+Then:
+
+- The **Book** dropdown lists the folders in `books/`. **+ New** makes a new one. Set its title, description and cover (from its media folder) for the headset's book menu.
+- Cards and audio can only use files from that book's `media/` folder. In the file chooser, **+ Add files to media…** copies new files in (web-safe names).
+- **Save**, then commit and push (e.g. GitHub Desktop). The headset picks it up the next time the app starts.
+
+Online at `https://<user>.github.io/<repository>/editor.html` it shows the published content (read only).
+
 ## Structure
 
 ```
@@ -9,11 +24,12 @@ books.json                  the list of books shown in the app's menu
 books/
   utopize/                  one folder per book
     cover.png               picture shown in the book menu (optional)
-    layout.json             what each marker of this book shows (made with Layout Editor.html)
+    layout.json             what each marker of this book shows (made with editor.html)
     media/                  every file layout.json uses
       BookModel.glb
       poster.png
       ...
+editor.html                 the editor for all of this
 .nojekyll                   keep this (empty) file: it stops GitHub from hiding or changing files
 ```
 
@@ -41,11 +57,10 @@ books/
 
 ## Adding a book
 
-1. Make a folder `books/<id>/` with a `media/` folder inside.
-2. Make its `layout.json` with **Layout Editor.html** (Open… an existing one or start fresh, then Save; it goes to Downloads). Put it in `books/<id>/`.
-3. Copy every file the layout uses into `books/<id>/media/`.
-4. Add the book to `books.json` (copy an entry; put a comma between entries).
-5. Push.
+1. Pick an id (letters, digits, `-`).
+2. Easiest: in `editor.html`, **+ New**, fill it in and **Save**: it creates the folder, its layout.json and media, and adds it to `books.json`.
+3. By hand: write its `layout.json`, copy every file it uses into `books/<id>/media/`, and add the book to `books.json` (copy an entry; put a comma between entries).
+4. Push.
 
 ## File rules
 

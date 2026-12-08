@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "settings": {
+    "markerSizeMeters": 0.025,
+    "switchDelaySeconds": 0.5,
+    "handZoom": {
+      "enabled": true,
+      "minScale": 0.25,
+      "maxScale": 4
+    },
+    "gridCellSize": 0.06,
+    "screens": {
+      "distance": 1.1,
+      "width": 0.5,
+      "height": 0,
+      "sideAngle": 34
+    }
+  },
+  "markers": {
+    "marker 0": {
+      "items": [
+        {
+          "file": "vrlab-logo.png",
+          "title": "VRLab",
+          "description": "DEI, University of Coimbra"
+        },
+        {
+          "file": "slide-welcome.png",
+          "title": "Welcome",
+          "description": "What the VRLab is"
+        },
+        {
+          "file": "slide-purpose.png",
+          "title": "Why a VR Lab?",
+          "description": "Its purpose"
+        },
+        {
+          "file": "slide-physical-virtual.png",
+          "title": "Physical & virtual",
+          "description": "Knowledge, equipment, experiences"
+        },
+        {
+          "file": "vrlab-2024.jpg",
+          "title": "The lab today",
+          "description": "The bigger room, 2024"
+        },
+        {
+          "file": "vrlab-2023-360.jpg",
+          "title": "The lab in 2023",
+          "description": "Bring the book close",
+          "type": "portal",
+          "yawOffset": 0,
+          "enterDistance": 0.22
+        }
+      ],
+      "audio": null
+    },
+    "marker 1": {
+      "items": [
+        {
+          "file": "quest-3-controller.glb",
+          "title": "Meta Quest 3",
+          "description": "Touch Plus controller"
+        },
+        {
+          "file": "meta-quest-2.jpg",
+          "title": "Meta Quest 2",
+          "description": "Standalone, hand tracking"
+        },
+        {
+          "file": "quest-2-controller.glb",
+          "title": "Quest 2 controller",
+          "description": "Touch controller"
+        },
+        {
+          "file": "pico-4.png",
+          "title": "Pico 4",
+          "description": "Standalone, hand tracking"
+        },
+        {
+          "file": "pico-4-controller.glb",
+          "title": "Pico 4 controller",
+          "description": "3D model"
+        },
+        {
+          "file": "hololens-2.png",
+          "title": "HoloLens 2",
+          "description": "Mixed reality, eye tracking"
+        },
+        {
+          "file": "htc-vive.jpg",
+          "title": "HTC Vive",
+          "description": "PC VR"
+        },
+        {
+          "file": "htc-vive-pro-eye.jpg",
+          "title": "Vive Pro Eye",
+          "description": "PC VR, eye tracking"
+        },
+        {
+          "file": "vive-controller.glb",
+          "title": "Vive controller",
+          "description": "3D model"
+        }
+      ],
+      "audio": null
+    },
+    "marker 2": {
+      "items": [
+        {
+          "file": "slide-equipment.png",
+          "title": "All equipment",
+          "description": "Everything in the lab"
+        },
+        {
+          "file": "bhaptics-tactsuit.png",
+          "title": "bHaptics TactSuit",
+          "description": "Feel touch on the body"
+        },
+        {
+          "file": "kat-walk-c2.jpg",
+          "title": "KAT Walk C2",
+          "description": "Walk in VR, in place"
+        },
+        {
+          "file": "labpano-pilot-one.jpg",
+          "title": "Labpano Pilot One",
+          "description": "360° camera"
+        },
+        {
+          "file": "zapbox.png",
+          "title": "Zapbox",
+          "description": "Phone-based mixed reality"
+        },
+        {
+          "file": "pico-4-enterprise.jpg",
+          "title": "Pico 4 Enterprise",
+          "description": "Eye and face tracking"
+        }
+      ],
+      "audio": null
+    },
+    "marker 3": {
+      "items": [
+        {
+          "file": "slide-timeline.png",
+          "title": "Timeline",
+          "description": "2022 to 2026"
+        },
+        {
+          "file": "kairos.jpg",
+          "title": "Kairos",
+          "description": "Won ICEC 2022 student award"
+        },
+        {
+          "file": "icec-2022.jpg",
+          "title": "ICEC 2022",
+          "description": "Kairos demo"
+        },
+        {
+          "file": "open-dei-2022.jpg",
+          "title": "Open DEI 2022",
+          "description": "School visit"
+        },
+        {
+          "file": "edtech-2023.jpg",
+          "title": "EdTech Summit 2023",
+          "description": "VRLab booth"
+        },
+        {
+          "file": "universidade-verao-2024.jpg",
+          "title": "Summer University",
+          "description": "2024"
+        },
+        {
+          "file": "utopize-project.png",
+          "title": "Utopize",
+          "description": "Project"
+        },
+        {
+          "file": "lloyds-vr-book.png",
+          "title": "Lloyd's VR Book",
+          "description": "ICEC 2026, Paris"
+        },
+        {
+          "file": "cork-trainer.png",
+          "title": "XR Cork Trainer",
+          "description": "ICEC 2026, Paris"
+        }
+      ],
+      "audio": null
+    },
+    "marker 4": {
+      "items": [
+        {
+          "file": "slide-founders.png",
+          "title": "Who started it",
+          "description": "The founders"
+        },
+        {
+          "file": "slide-team.png",
+          "title": "The team",
+          "description": "PhD and MSc students"
+        },
+        {
+          "file": "slide-sponsors.png",
+          "title": "Sponsors",
+          "description": "Who supports it"
+        },
+        {
+          "file": "sponsor-first-foundation.png",
+          "title": "First Foundation",
+          "description": "Sponsor"
+        },
+        {
+          "file": "sponsor-feedzai.png",
+          "title": "Feedzai",
+          "description": "Sponsor"
+        },
+        {
+          "file": "sponsor-mosaico-lab.jpg",
+          "title": "Mosaico Lab",
+          "description": "Sponsor"
+        },
+        {
+          "file": "slide-get-involved.png",
+          "title": "Get involved",
+          "description": "vrlab@dei.uc.pt"
+        }
+      ],
+      "audio": null
+    }
+  }
+}

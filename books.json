@@ -7,6 +7,13 @@
       "description": "Utopize tangible VR book",
       "cover": "books/utopize/cover.png",
       "layout": "books/utopize/layout.json"
+    },
+    {
+      "id": "vrlab",
+      "title": "VRLab",
+      "description": "The story of the University of Coimbra VR Lab",
+      "cover": "https://vrlab.dei.uc.pt/nas/~utopize/tangiblevrlabbook/media/vrlab-logo.png",
+      "layout": "https://vrlab.dei.uc.pt/nas/~utopize/tangiblevrlabbook/layout.json"
     }
   ]
 }
